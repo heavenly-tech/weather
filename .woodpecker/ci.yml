@@ -38,37 +38,37 @@ steps:
       - |
         set -eu
         IMAGE="weather-rust:ci-${CI_COMMIT_SHA}-${CI_PIPELINE_NUMBER}"
-        NAME="weather-rs-${CI_PIPELINE_NUMBER}-${CI_COMMIT_SHA:0:8}"
-        docker build -f Dockerfile -t "$IMAGE" .
-        docker run -d --name "$NAME" "$IMAGE"
+        NAME="weather-rs-${CI_PIPELINE_NUMBER}-$$(printf '%.8s' '${CI_COMMIT_SHA}')"
+        docker build -f Dockerfile -t "$$IMAGE" .
+        docker run -d --name "$$NAME" "$$IMAGE"
         ok=0
-        for _ in $(seq 1 25); do
-          if docker run --rm --network "container:${NAME}" "$IMAGE" /weather healthcheck; then
+        for _ in $$(seq 1 25); do
+          if docker run --rm --network "container:$$NAME" "$$IMAGE" /weather healthcheck; then
             ok=1
             break
           fi
           sleep 1
         done
-        if [ "$ok" != 1 ]; then
-          docker logs "$NAME" || true
+        if [ "$$ok" != 1 ]; then
+          docker logs "$$NAME" || true
           exit 1
         fi
-        docker run --rm --network "container:${NAME}" curlimages/curl:8.5.0 \
+        docker run --rm --network "container:$$NAME" curlimages/curl:8.5.0 \
           -fsS http://127.0.0.1:4310/api/health > .ci-tmp/health.body
         cmp server-rs/tests/fixtures/parity/api-health.body .ci-tmp/health.body
-        docker run --rm --network "container:${NAME}" curlimages/curl:8.5.0 \
+        docker run --rm --network "container:$$NAME" curlimages/curl:8.5.0 \
           -fsS http://127.0.0.1:4310/ > .ci-tmp/index.html
         grep -q 'id="root"' .ci-tmp/index.html
-        docker run --rm --network "container:${NAME}" curlimages/curl:8.5.0 \
+        docker run --rm --network "container:$$NAME" curlimages/curl:8.5.0 \
           -fsS http://127.0.0.1:4310/metar-taf > .ci-tmp/spa.html
-        code=$(docker run --rm --network "container:${NAME}" curlimages/curl:8.5.0 \
+        code=$$(docker run --rm --network "container:$$NAME" curlimages/curl:8.5.0 \
           -fsS -o /dev/null -w '%{http_code}' http://127.0.0.1:4310/metar-taf)
-        test "$code" = 200
+        test "$$code" = 200
         cmp .ci-tmp/index.html .ci-tmp/spa.html
-        docker run --rm --network "container:${NAME}" curlimages/curl:8.5.0 \
+        docker run --rm --network "container:$$NAME" curlimages/curl:8.5.0 \
           -fsS -D - -o /dev/null http://127.0.0.1:4310/cesium/Widgets/widgets.css > .ci-tmp/cesium.headers
         grep -qi 'content-type: text/css' .ci-tmp/cesium.headers
-        docker run --rm --network "container:${NAME}" curlimages/curl:8.5.0 \
+        docker run --rm --network "container:$$NAME" curlimages/curl:8.5.0 \
           -fsS -D - -o /dev/null http://127.0.0.1:4310/ > .ci-tmp/csp.headers
         grep -q "script-src 'self' 'wasm-unsafe-eval'" .ci-tmp/csp.headers
 
@@ -80,9 +80,9 @@ steps:
     commands:
       - |
         set -eu
-        NAME="weather-rs-${CI_PIPELINE_NUMBER}-${CI_COMMIT_SHA:0:8}"
-        docker run --rm --network "container:${NAME}" \
-          --volumes-from "$(hostname)" -w "$CI_WORKSPACE" \
+        NAME="weather-rs-${CI_PIPELINE_NUMBER}-$$(printf '%.8s' '${CI_COMMIT_SHA}')"
+        docker run --rm --network "container:$$NAME" \
+          --volumes-from "$$(hostname)" -w "$CI_WORKSPACE" \
           node:22-bookworm \
           bash -ec 'npm ci && npx playwright install --with-deps chromium && node scripts/check-csp-globe.mjs'
 
@@ -96,7 +96,7 @@ steps:
     commands:
       - |
         IMAGE="weather-rust:ci-${CI_COMMIT_SHA}-${CI_PIPELINE_NUMBER}"
-        NAME="weather-rs-${CI_PIPELINE_NUMBER}-${CI_COMMIT_SHA:0:8}"
-        docker rm -f "$NAME" 2>/dev/null || true
-        docker rmi "$IMAGE" 2>/dev/null || true
+        NAME="weather-rs-${CI_PIPELINE_NUMBER}-$$(printf '%.8s' '${CI_COMMIT_SHA}')"
+        docker rm -f "$$NAME" 2>/dev/null || true
+        docker rmi "$$IMAGE" 2>/dev/null || true
       - rm -rf node_modules target server-rs/target .ci-tmp
