@@ -1,0 +1,91 @@
+# CI on the omarchibald Woodpecker agent (linux/amd64).
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+
+labels:
+  platform: linux/amd64
+
+steps:
+  node:
+    image: node:22-alpine
+    pull: false
+    commands:
+      - npm ci
+      - npm run lint
+      - npm run typecheck
+      - npm test
+      - node scripts/dual-run-diff.mjs --self-test
+      - npm run build
+
+  rust:
+    image: rust:1.98.0-bookworm
+    pull: false
+    commands:
+      - rustup component add rustfmt clippy
+      - cargo fmt --all -- --check
+      - cargo clippy --workspace --all-targets -- -D warnings
+      - cargo test --workspace --all-targets
+
+  rust-image:
+    image: docker:27.4.0-cli
+    pull: false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    commands:
+      - mkdir -p .ci-tmp
+      - docker build -f Dockerfile -t weather-rust:ci .
+      - |
+        set -eu
+        docker rm -f weather-rs 2>/dev/null || true
+        docker run -d --name weather-rs -p 4310:4310 weather-rust:ci
+        ok=0
+        for _ in $(seq 1 25); do
+          if docker run --rm --network container:weather-rs weather-rust:ci /weather healthcheck; then
+            ok=1
+            break
+          fi
+          sleep 1
+        done
+        if [ "$ok" != 1 ]; then
+          docker logs weather-rs || true
+          exit 1
+        fi
+        curl_h() {
+          docker run --rm --network host -v "$(pwd)":"$(pwd)" -w "$(pwd)" curlimages/curl:8.5.0 "$@"
+        }
+        curl_h -fsS http://127.0.0.1:4310/api/health -o .ci-tmp/health.body
+        cmp server-rs/tests/fixtures/parity/api-health.body .ci-tmp/health.body
+        curl_h -fsS http://127.0.0.1:4310/ -o .ci-tmp/index.html
+        grep -q 'id="root"' .ci-tmp/index.html
+        code=$(curl_h -fsS -o .ci-tmp/spa.html -w '%{http_code}' http://127.0.0.1:4310/metar-taf)
+        test "$code" = 200
+        cmp .ci-tmp/index.html .ci-tmp/spa.html
+        curl_h -fsS -o /dev/null -D .ci-tmp/cesium.headers http://127.0.0.1:4310/cesium/Widgets/widgets.css
+        grep -qi 'content-type: text/css' .ci-tmp/cesium.headers
+        curl_h -fsS -D .ci-tmp/csp.headers -o /dev/null http://127.0.0.1:4310/
+        grep -q "script-src 'self' 'wasm-unsafe-eval'" .ci-tmp/csp.headers
+
+  csp-globe:
+    image: docker:27.4.0-cli
+    pull: false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    commands:
+      - |
+        docker run --rm --network host \
+          -v "$(pwd)":"$(pwd)" -w "$(pwd)" \
+          node:22-bookworm \
+          bash -ec 'npm ci && npx playwright install --with-deps chromium && node scripts/check-csp-globe.mjs'
+
+  cleanup:
+    image: docker:27.4.0-cli
+    pull: false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    when:
+      - status: [success, failure]
+    commands:
+      - docker rm -f weather-rs 2>/dev/null || true
+      - rm -rf node_modules target server-rs/target .ci-tmp
