@@ -30,10 +30,12 @@ docker network create "$NET" >/dev/null
 echo "ci-rust-image: starting ${APP}"
 docker run -d --name "$APP" --network "$NET" --network-alias weather-rs "$CI_IMAGE" >/dev/null
 
+# healthcheck dials 127.0.0.1:$PORT inside the process namespace, so it must
+# run in the app container (or share its network), not a sibling on $NET.
 ok=0
 i=0
 while [ "$i" -lt 25 ]; do
-  if docker run --rm --network "$NET" "$CI_IMAGE" /weather healthcheck; then
+  if docker exec "$APP" /weather healthcheck; then
     ok=1
     break
   fi
@@ -45,6 +47,7 @@ if [ "$ok" != 1 ]; then
   docker logs "$APP" >&2 || true
   exit 1
 fi
+
 
 curl_net() {
   docker run --rm --network "$NET" -v "$WORKSPACE:/work" -w /work curlimages/curl:8.12.1 "$@"
