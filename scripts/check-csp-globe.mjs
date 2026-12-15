@@ -2,7 +2,7 @@
 /**
  * Open the 3D field from the Rust server and fail on any CSP violation.
  * The globe has to paint a canvas. WebGL uses SwiftShader when the host GPU
- * is unavailable, which is the case in GitHub Actions.
+ * is unavailable, which is the case in CI agents.
  *
  *   CSP_BASE_URL=http://127.0.0.1:4310 node scripts/check-csp-globe.mjs
  */
