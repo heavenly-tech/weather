@@ -10,6 +10,7 @@ CI_ID="p${CI_PIPELINE_NUMBER:-0}-${slug}"
 CI_IMAGE="weather-rust:ci-${CI_ID}"
 NET="weather-ci-${CI_ID}"
 APP="weather-rs-${CI_ID}"
+WS_VOL="weather-ci-ws-${CI_ID}"
 # Playwright image must match package.json's playwright version.
 PW_IMAGE="${PW_IMAGE:-mcr.microsoft.com/playwright:v1.56.1-noble}"
 WORKSPACE="${CI_WORKSPACE:-$(pwd)}"
@@ -17,6 +18,7 @@ WORKSPACE="${CI_WORKSPACE:-$(pwd)}"
 cleanup() {
   docker rm -f "$APP" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
+  docker volume rm "$WS_VOL" >/dev/null 2>&1 || true
   docker rmi "$CI_IMAGE" >/dev/null 2>&1 || true
   rm -f "$WORKSPACE"/.ci-health.body "$WORKSPACE"/.ci-index.html "$WORKSPACE"/.ci-spa.html
 }
@@ -72,9 +74,14 @@ curl_net -fsS -D - -o /dev/null "http://weather-rs:4310/" \
   | grep -q "script-src 'self' 'wasm-unsafe-eval'"
 
 echo "ci-rust-image: globe under CSP (${PW_IMAGE})"
-# Playwright image is root; bind-mount is fine for npm ci + the check script.
+# Docker Desktop (Mac mini) cannot bind-mount the Woodpecker workspace path.
+# Stream the CSP inputs into a named volume via tar (works with docker.sock
+# on both omarchibald and the Mac mini).
+docker volume create "$WS_VOL" >/dev/null
+tar -C "$WORKSPACE" -cf - package.json package-lock.json scripts \
+  | docker run -i --rm -v "$WS_VOL:/work" -w /work alpine:3.20 tar -xf -
 docker run --rm --network "$NET" \
-  -v "$WORKSPACE:/work" -w /work \
+  -v "$WS_VOL:/work" -w /work \
   -e CSP_BASE_URL=http://weather-rs:4310 \
   -e npm_config_cache=/tmp/npm \
   -e CI=true \
