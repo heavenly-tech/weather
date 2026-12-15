@@ -11,8 +11,8 @@ CI_IMAGE="weather-rust:ci-${CI_ID}"
 NET="weather-ci-${CI_ID}"
 APP="weather-rs-${CI_ID}"
 WS_VOL="weather-ci-ws-${CI_ID}"
-# Playwright image must match package.json's playwright version.
-PW_IMAGE="${PW_IMAGE:-mcr.microsoft.com/playwright:v1.56.1-noble}"
+# Playwright image must match package-lock.json's playwright version (1.65.1).
+PW_IMAGE="${PW_IMAGE:-mcr.microsoft.com/playwright:v1.65.1-noble}"
 WORKSPACE="${CI_WORKSPACE:-$(pwd)}"
 
 cleanup() {
