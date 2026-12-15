@@ -1,0 +1,22 @@
+# Production image build + smoke + CSP globe check.
+# Needs a trusted repo (docker.sock). No host pin: omarchibald or Mac mini.
+# Layer reuse comes from the agent Docker/BuildKit cache plus Dockerfile
+# cache mounts; no registry credentials or secrets.
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+  - event: manual
+
+concurrency:
+  limit: 1
+  group: weather-rust-image
+
+steps:
+  - name: rust-image
+    image: docker:27.4.1-cli
+    pull: false
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    commands:
+      - sh scripts/ci-rust-image.sh

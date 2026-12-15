@@ -1,0 +1,55 @@
+# Node + Rust CI on ci.heavenly.cl (omarchibald amd64 or Mac mini arm64).
+# No host/platform pin so either agent can take the workflow. No secrets.
+# Mirrors the former GitHub Actions `build` and `rust` jobs.
+when:
+  - event: pull_request
+  - event: push
+    branch: main
+  - event: manual
+
+concurrency:
+  limit: 1
+  group: weather-ci
+
+steps:
+  - name: node
+    image: node:22.23.5-bookworm
+    pull: false
+    volumes:
+      - weather-ci-cache:/cache
+    environment:
+      npm_config_cache: /cache/npm
+    commands:
+      - mkdir -p /cache/npm
+      - npm ci
+      - npm run lint
+      - npm run typecheck
+      - npm test
+      - node scripts/dual-run-diff.mjs --self-test
+      - npm run build
+
+  - name: rust
+    image: rust:1.100.1-bookworm
+    pull: false
+    volumes:
+      - weather-ci-cache:/cache
+    environment:
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      CARGO_PROFILE_TEST_DEBUG: line-tables-only
+    commands:
+      - |
+        set -eu
+        arch=$(uname -m)
+        case "$arch" in
+          x86_64|amd64) arch_tag=x86_64 ;;
+          aarch64|arm64) arch_tag=aarch64 ;;
+          *) arch_tag=$arch ;;
+        esac
+        export CARGO_HOME=/cache/cargo-${arch_tag}
+        export CARGO_TARGET_DIR=/cache/target-${arch_tag}
+        mkdir -p "$CARGO_HOME" "$CARGO_TARGET_DIR"
+        rustc --version
+        cargo fmt --all -- --check
+        cargo clippy --workspace --all-targets -- -D warnings
+        cargo test --workspace --all-targets

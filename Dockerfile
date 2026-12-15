@@ -7,18 +7,21 @@
 FROM node:22-alpine AS client
 WORKDIR /src
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts
 COPY index.html vite.config.ts tsconfig.json ./
 COPY src ./src
 RUN mkdir -p public && npm run build:client
 
-FROM rust:1.98.0-alpine AS chef
+FROM rust:1.100.1-alpine AS chef
 WORKDIR /src
 RUN apk add --no-cache musl-dev file
 # Do not set RUSTFLAGS=-C target-feature=+crt-static here. On the musl host
 # that flag also applies to proc-macros, which cannot be static dylibs.
 # The musl target still links the weather binary statically by default.
-RUN cargo install cargo-chef --locked
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    cargo install cargo-chef --locked
 
 FROM chef AS planner
 COPY Cargo.toml Cargo.lock ./
@@ -27,10 +30,14 @@ RUN cargo chef prepare --recipe-path recipe.json
 
 FROM chef AS builder
 COPY --from=planner /src/recipe.json recipe.json
-RUN cargo chef cook --release --recipe-path recipe.json
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    cargo chef cook --release --recipe-path recipe.json
 COPY Cargo.toml Cargo.lock ./
 COPY server-rs ./server-rs
-RUN cargo build --release --locked --bin weather \
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/usr/local/cargo/git \
+    cargo build --release --locked --bin weather \
     && file target/release/weather | grep -E 'statically linked|static-pie linked'
 
 FROM alpine:3 AS certs
