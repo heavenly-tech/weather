@@ -48,28 +48,31 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 
-
+# Capture curl stdout into the Woodpecker step FS. Do not bind-mount the
+# workspace into curlimages/curl (non-root): writes there fail with curl 23.
 curl_net() {
-  docker run --rm --network "$NET" -v "$WORKSPACE:/work" -w /work curlimages/curl:8.12.1 "$@"
+  docker run --rm --network "$NET" curlimages/curl:8.12.1 "$@"
 }
 
-curl_net -fsS "http://weather-rs:4310/api/health" -o /work/.ci-health.body
+curl_net -fsS "http://weather-rs:4310/api/health" >"$WORKSPACE/.ci-health.body"
 cmp "$WORKSPACE/server-rs/tests/fixtures/parity/api-health.body" "$WORKSPACE/.ci-health.body"
 
-curl_net -fsS "http://weather-rs:4310/" -o /work/.ci-index.html
+curl_net -fsS "http://weather-rs:4310/" >"$WORKSPACE/.ci-index.html"
 grep -q 'id="root"' "$WORKSPACE/.ci-index.html"
 
-code=$(curl_net -fsS -o /work/.ci-spa.html -w '%{http_code}' "http://weather-rs:4310/metar-taf")
+code=$(curl_net -fsS -o /dev/null -w '%{http_code}' "http://weather-rs:4310/metar-taf")
 test "$code" = 200
+curl_net -fsS "http://weather-rs:4310/metar-taf" >"$WORKSPACE/.ci-spa.html"
 cmp "$WORKSPACE/.ci-index.html" "$WORKSPACE/.ci-spa.html"
 
-curl_net -fsS -o /dev/null -D - "http://weather-rs:4310/cesium/Widgets/widgets.css" \
+curl_net -fsS -D - -o /dev/null "http://weather-rs:4310/cesium/Widgets/widgets.css" \
   | grep -qi 'content-type: text/css'
 
 curl_net -fsS -D - -o /dev/null "http://weather-rs:4310/" \
   | grep -q "script-src 'self' 'wasm-unsafe-eval'"
 
 echo "ci-rust-image: globe under CSP (${PW_IMAGE})"
+# Playwright image is root; bind-mount is fine for npm ci + the check script.
 docker run --rm --network "$NET" \
   -v "$WORKSPACE:/work" -w /work \
   -e CSP_BASE_URL=http://weather-rs:4310 \
