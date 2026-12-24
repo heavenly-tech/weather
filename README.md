@@ -25,7 +25,7 @@ Documented in `server-rs/src/ceiling.rs`. Summary:
 
 ### Screenshots
 
-Captured with Playwright on the running app (**no Cesium Ion token** — ellipsoid terrain + OpenStreetMap). Regenerate: `npm run build && CAPTURE_BASE_URL=http://127.0.0.1:4310 npm run capture:andes`.
+Captured with Playwright on the running app (**no Cesium Ion token** — ellipsoid terrain + OpenStreetMap). Regenerate: `bun run build && CAPTURE_BASE_URL=http://127.0.0.1:4310 bun run capture:andes`.
 
 | Viewer | Asset |
 | --- | --- |
@@ -36,7 +36,7 @@ Captured with Playwright on the running app (**no Cesium Ion token** — ellipso
 
 ### How it was validated
 
-Repeatable pipeline: `npm run validate:ceilings` → writes `docs/validation/scel-YYYY-MM-DD/` (AWC METAR JSON, Open-Meteo `past_days=3` model JSON, `summary.json`, chart).
+Repeatable pipeline: `bun run validate:ceilings` → writes `docs/validation/scel-YYYY-MM-DD/` (AWC METAR JSON, Open-Meteo `past_days=3` model JSON, `summary.json`, chart).
 
 **Data window:** SCEL METARs from AWC (`hours=72`, 2026-11-14 → 2026-11-17 UTC) plus companion pulls for **SCVM** and **SCPD** (`awc-metars-scvm.json`, `awc-metars-scpd.json`). Models: Open-Meteo forecast API with `past_days=3`, hourly pressure-level cloud/RH/height/**surface_pressure**, run through `ceilingFromHourly` at SCEL elevation (underground levels skipped).
 
@@ -78,11 +78,11 @@ DGAC product research: [docs/dgac-chile-products.md](docs/dgac-chile-products.md
 ## Run locally
 
 ```bash
-npm install
+bun install
 cp .env.example .env.local   # optional MeteoChile token
 cargo run --bin weather      # API on port 4310
-npm run dev                  # Vite on 43123, proxying /api to port 4310
-npm test                     # client tests (no network)
+bun run dev                  # Vite on 43123, proxying /api to port 4310
+bun run test                 # client tests (no network)
 ```
 
 The Vite dev server binds `0.0.0.0:43123` and proxies `/api` to the Rust binary on port 4310.

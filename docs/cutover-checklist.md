@@ -21,7 +21,7 @@ Run the previous Node image and the Rust scratch image side by side. Do this on 
 ```bash
 # NODE_IMAGE is the kept Node tag. RUST_IMAGE is the scratch image.
 docker compose -f deploy/staging-dual-run.yml up -d
-node scripts/dual-run-diff.mjs --node http://127.0.0.1:4311 --rust http://127.0.0.1:4310
+bun scripts/dual-run-diff.mjs --node http://127.0.0.1:4311 --rust http://127.0.0.1:4310
 ```
 
 The script requests all 18 `/api` routes. Station routes are requested for SCTB, SCEL, and SCVM. Routes with no station (`health`, `config`, `andes/models`, `andes/times`, `andes/ceiling`, `andes/slice`, `synoptic`, `synoptic/image`) are requested once. `synoptic/image` is compared as raw bytes. Status and body bytes must match.
@@ -38,7 +38,7 @@ These other differences are documented and pinned by Rust tests. They are not ex
 - An Open-Meteo 200 that is not JSON is `502` JSON on Rust. Next served an HTML 500.
 - An AWC 200 that is not JSON stays on the mock envelope. The warning text is serde's message rather than Node's `Unexpected token` message.
 
-`node scripts/dual-run-diff.mjs --self-test` checks the route count and that classifier without opening a socket. CI runs the self-test. It does not run the live compare.
+`bun scripts/dual-run-diff.mjs --self-test` checks the route count and that classifier without opening a socket. CI runs the self-test. It does not run the live compare.
 
 Zero unexplained diffs. Re-run if the only mismatch is an observation that changed between the two requests. Do not treat that as a pass by editing the allowlist.
 
@@ -116,6 +116,6 @@ HTML responses send:
 
 `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'`
 
-Desk JSON goes through `/api`, so `connect-src` is `'self'` plus the OpenStreetMap tile host the globe actually requests. `style-src` allows the inline style attributes Cesium writes on its widget. `script-src` does not allow `'unsafe-eval'`. The 3D field and the Andes map use `CesiumWidget`, not `Viewer`, so Knockout is not in the bundle. CI runs `node scripts/check-csp-globe.mjs` against the scratch image and fails if the globe canvas does not render or the console reports a CSP violation.
+Desk JSON goes through `/api`, so `connect-src` is `'self'` plus the OpenStreetMap tile host the globe actually requests. `style-src` allows the inline style attributes Cesium writes on its widget. `script-src` does not allow `'unsafe-eval'`. The 3D field and the Andes map use `CesiumWidget`, not `Viewer`, so Knockout is not in the bundle. CI runs `bun scripts/check-csp-globe.mjs` against the scratch image and fails if the globe canvas does not render or the console reports a CSP violation.
 
 The TAF TEMPO row that shows a coded cloud group beside feet (`SCT8000 BKN20000`) is unchanged. That display fix is a later PR.
