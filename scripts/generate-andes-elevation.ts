@@ -1,6 +1,6 @@
 /**
  * One-off: fetch fine grid elevations from Open-Meteo and write data/andes-fine-elevation.json
- * Run: npx tsx scripts/generate-andes-elevation.ts
+ * Run: bun scripts/generate-andes-elevation.ts
  */
 
 import fs from "node:fs/promises";

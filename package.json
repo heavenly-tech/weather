@@ -2,6 +2,7 @@
   "name": "heavenly-weather",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 43123",
     "build": "vite build",
@@ -9,9 +10,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "dual-run": "node scripts/dual-run-diff.mjs",
-    "generate:andes-elevation": "tsx scripts/generate-andes-elevation.ts",
-    "capture:andes": "node scripts/capture-andes-screenshots.mjs"
+    "dual-run": "bun scripts/dual-run-diff.mjs",
+    "generate:andes-elevation": "bun scripts/generate-andes-elevation.ts",
+    "capture:andes": "bun scripts/capture-andes-screenshots.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
