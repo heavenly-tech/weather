@@ -62,7 +62,7 @@ Cache (`open-meteo-cache.ts`): key is the exact URL. TTLs are GFS and ICON 3 h, 
 
 ## 3. Build
 
-1. `node:22-alpine`: `npm ci`, `vite build`.
+1. `oven/bun:1.5.0-alpine`: `bun install --frozen-lockfile`, `vite build`.
 2. `rust:1.98.0-alpine` (musl) with `cargo-chef`, then `cargo build --release`. flight_vis pins this image.
 3. `alpine:3`: copy `/etc/ssl/certs` and `/etc/ssl/cert.pem` from `ca-certificates`, and an empty `/app/data` owned `65534:65534`. No shell and no wget.
 4. `FROM scratch`. Binary at `/app/weather`, dist, certs, data. `USER 65534` (this image's uid today; flight_vis uses `10001` only because it has ffmpeg and a passwd entry). `EXPOSE 4310`. `ENV PORT=4310 SSL_CERT_FILE=/etc/ssl/cert.pem WEATHER_DIST=/app/dist`.
@@ -85,7 +85,7 @@ strip = true
 
 flight_vis does not set `panic = "abort"`. Weather should: it drops the unwinder from the musl binary. Do not unwrap on client input.
 
-`deploy.sh` SSHes to heavenly and runs `docker compose up -d --build`. That stops. Image builds run on **omarchibald** or the **Mac mini** (Mac mini cross-builds `linux/amd64`). The VPS only runs a prebuilt image. GitHub Actions may `cargo test` and `npm test`; that is not a VPS build, and the deployed image is not the Actions artifact.
+`deploy.sh` SSHes to heavenly and runs `docker compose up -d --build`. That stops. Image builds run on **omarchibald** or the **Mac mini** (Mac mini cross-builds `linux/amd64`). The VPS only runs a prebuilt image. GitHub Actions may `cargo test` and `bun run test`; that is not a VPS build, and the deployed image is not the Actions artifact.
 
 ## 4. Test parity
 

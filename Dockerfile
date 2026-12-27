@@ -4,13 +4,13 @@
 # Do not build it on the heavenly VPS. deploy.sh only loads a prebuilt image.
 # The image is the static musl binary, the Vite dist, CA certificates, and /app/data.
 
-FROM node:22-alpine AS client
+FROM oven/bun:1.5.0-alpine AS client
 WORKDIR /src
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --ignore-scripts
 COPY index.html vite.config.ts tsconfig.json ./
 COPY src ./src
-RUN mkdir -p public && npm run build:client
+RUN mkdir -p public && bun run build:client
 
 FROM rust:1.98.0-alpine AS chef
 WORKDIR /src

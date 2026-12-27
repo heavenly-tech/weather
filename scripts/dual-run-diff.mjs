@@ -1,9 +1,9 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 /**
  * Compare a Node image and the Rust image on all 18 /api routes.
  *
- *   node scripts/dual-run-diff.mjs --node http://127.0.0.1:4311 --rust http://127.0.0.1:4310
- *   node scripts/dual-run-diff.mjs --self-test
+ *   bun scripts/dual-run-diff.mjs --node http://127.0.0.1:4311 --rust http://127.0.0.1:4310
+ *   bun scripts/dual-run-diff.mjs --self-test
  *
  * Station routes are requested for SCTB, SCEL, and SCVM. Routes with no
  * station are requested once. Bodies are compared as raw bytes.
@@ -101,7 +101,7 @@ async function main() {
   const nodeBase = arg("--node");
   const rustBase = arg("--rust");
   if (!nodeBase || !rustBase) {
-    console.error("usage: node scripts/dual-run-diff.mjs --node URL --rust URL");
+    console.error("usage: bun scripts/dual-run-diff.mjs --node URL --rust URL");
     process.exit(2);
   }
   const unexplained = [];

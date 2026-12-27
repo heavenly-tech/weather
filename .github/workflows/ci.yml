@@ -10,16 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: "22"
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: node scripts/dual-run-diff.mjs --self-test
-      - run: npm run build
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun scripts/dual-run-diff.mjs --self-test
+      - run: bun run build
 
   rust:
     runs-on: ubuntu-latest
@@ -66,11 +65,10 @@ jobs:
           cmp /tmp/index.html /tmp/spa.html
           curl -fsS -o /dev/null -D - http://127.0.0.1:4310/cesium/Widgets/widgets.css | grep -qi 'content-type: text/css'
           curl -fsS -D - -o /dev/null http://127.0.0.1:4310/ | grep -q "script-src 'self' 'wasm-unsafe-eval'"
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: "22"
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
       - name: globe under CSP
-        run: node scripts/check-csp-globe.mjs
+        run: bun scripts/check-csp-globe.mjs
